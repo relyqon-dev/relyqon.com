@@ -164,6 +164,17 @@ if (year) {
 
 const contactForm = document.querySelector("#contact-form");
 const formStatus = document.querySelector("#form-status");
+const buildGmailComposeUrl = (subject, body) => {
+  const params = new URLSearchParams({
+    view: "cm",
+    fs: "1",
+    to: "relyqon@gmail.com",
+    su: subject,
+    body,
+  });
+
+  return `https://mail.google.com/mail/?${params.toString()}`;
+};
 
 if (contactForm instanceof HTMLFormElement && formStatus instanceof HTMLElement) {
   const submitButton = contactForm.querySelector('button[type="submit"]');
@@ -230,8 +241,9 @@ if (contactForm instanceof HTMLFormElement && formStatus instanceof HTMLElement)
     formStatus.textContent = "Preparing your email…";
 
     window.setTimeout(() => {
+      const emailBody = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+
       try {
-        const emailBody = `Name: ${name}\nEmail: ${email}\n\n${message}`;
         const mailto = `mailto:relyqon@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
         const draftLink = document.createElement("a");
         draftLink.href = mailto;
@@ -239,12 +251,15 @@ if (contactForm instanceof HTMLFormElement && formStatus instanceof HTMLElement)
         draftLink.rel = "noopener noreferrer";
         draftLink.className = "form-status-link";
         draftLink.textContent = "Open your email app";
+        const gmailLink = document.createElement("a");
+        gmailLink.href = buildGmailComposeUrl(subject, emailBody);
+        gmailLink.target = "_blank";
+        gmailLink.rel = "noopener noreferrer";
+        gmailLink.className = "form-status-link";
+        gmailLink.textContent = "Open Gmail";
         const readyMessage = document.createElement("span");
         readyMessage.textContent = "Your message is ready to review and send.";
-        formStatus.replaceChildren(
-          readyMessage,
-          draftLink,
-        );
+        formStatus.replaceChildren(readyMessage, draftLink, gmailLink);
         formStatus.dataset.state = "ready";
       } catch (error) {
         if (!(error instanceof URIError)) {
@@ -257,7 +272,17 @@ if (contactForm instanceof HTMLFormElement && formStatus instanceof HTMLElement)
         const fallbackLink = document.createElement("a");
         fallbackLink.href = "mailto:relyqon@gmail.com";
         fallbackLink.textContent = "relyqon@gmail.com";
-        formStatus.append(fallbackLink, document.createTextNode("."));
+        const gmailLink = document.createElement("a");
+        gmailLink.href = buildGmailComposeUrl(subject, emailBody);
+        gmailLink.target = "_blank";
+        gmailLink.rel = "noopener noreferrer";
+        gmailLink.textContent = "Open Gmail";
+        formStatus.append(
+          fallbackLink,
+          document.createTextNode(" or "),
+          gmailLink,
+          document.createTextNode("."),
+        );
       } finally {
         contactForm.setAttribute("aria-busy", "false");
         if (submitButton instanceof HTMLButtonElement) {
